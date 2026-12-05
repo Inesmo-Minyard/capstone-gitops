@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: capstone-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Inesmo-Minyard/capstone-gitops.git
+    targetRevision: main
+    path: apps/capstone-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: app-gitops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
