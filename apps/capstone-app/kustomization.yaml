@@ -10,4 +10,4 @@ resources:
 
 images:
   - name: ghcr.io/inesmo-minyard/capstone-app
-    newTag: 0.3.2
+    newTag: 0.3.3
