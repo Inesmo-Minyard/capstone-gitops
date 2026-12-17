@@ -17,3 +17,10 @@ datasources:
         url: http://prometheus-server.monitoring.svc.cluster.local
         access: proxy
         isDefault: true
+
+grafana.ini:
+  plugins:
+    preinstall_disabled: true
+
+livenessProbe:
+  initialDelaySeconds: 180
