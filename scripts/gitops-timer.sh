@@ -18,7 +18,7 @@ RUN_ID="$(date +%Y%m%d-%H%M%S)"
 
 mkdir -p "$(dirname "$CSV")"
 [ -f "$CSV" ]   || echo "run_id,method,version,step,start,end,duration_s,status" > "$CSV"
-[ -f "$AVAIL" ] || echo "run_id,method,version,requests,errors" > "$AVAIL"
+[ -f "$AVAIL" ] || echo "run_id,method,version,requests,errors,mean_latency_s,max_latency_s" > "$AVAIL"
 
 now() { date +%s.%N; }
 
@@ -52,7 +52,8 @@ IP=$(kubectl get svc "$DEPLOY" -n "$NS" -o jsonpath='{.spec.clusterIP}')
 # --- Background availability probe ----------------------------------------
 WLOG=$(mktemp)
 ( while true; do
-    if curl -s -m 1 "http://$IP/" >/dev/null; then echo ok; else echo err; fi >> "$WLOG"
+    r=$(curl -s -o /dev/null -m 1 -w '%{http_code} %{time_total}' "http://$IP/" || true)
+    if [ "${r%% *}" = "200" ]; then echo "ok ${r#* }"; else echo err; fi >> "$WLOG"
     sleep 0.5
   done ) &
 WPID=$!
@@ -98,9 +99,11 @@ T_END=$(now)
 record rollout "$T_START" "$T_END" ok
 
 # --- Availability ----------------------------------------------------------
+kill $WPID 2>/dev/null || true
 REQ=$(wc -l < "$WLOG")
-ERR=$(grep -c '^err$' "$WLOG" || true)
-echo "$RUN_ID,gitops,$VERSION,$REQ,$ERR" >> "$AVAIL"
+ERR=$(grep -c '^err' "$WLOG" || true)
+LAT=$(awk '$1=="ok"{n++; s+=$2; if($2>m) m=$2} END{if(n) printf "%.3f,%.3f", s/n, m; else printf ","}' "$WLOG")
+echo "$RUN_ID,gitops,$VERSION,$REQ,$ERR,$LAT" >> "$AVAIL"
 
 printf 'End-to-end: %.1f s, requests during run: %s, errors: %s\n' \
   "$(awk "BEGIN {print $T_END - $T0}")" "$REQ" "$ERR"
