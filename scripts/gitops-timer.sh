@@ -48,7 +48,9 @@ cd "$APP_DIR"
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then echo "tag $TAG already exists"; exit 1; fi
 OLD_HEAD=$(remote_head)
 IP=$(kubectl get svc "$DEPLOY" -n "$NS" -o jsonpath='{.spec.clusterIP}')
-
+# --- Measurement conditions -----------------------------------------------
+[ -z "$(docker ps -q)" ] || { echo "Stop all Docker containers first (docker ps is not empty)"; exit 1; }
+awk '{ exit !($1 > 300) }' /proc/uptime || { echo "Server booted less than 5 minutes ago, wait"; exit 1; }
 # --- Background availability probe ----------------------------------------
 WLOG=$(mktemp)
 ( while true; do
