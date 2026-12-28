@@ -23,7 +23,7 @@ spec:
             - containerPort: 8000
           env:
             - name: FAIL_READINESS
-              value: "false"
+              value: "true"
           resources:
             requests:
               cpu: 50m
