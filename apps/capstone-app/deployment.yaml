@@ -6,7 +6,7 @@ metadata:
   labels:
     app: capstone-app
 spec:
-  replicas: "two"
+  replicas: 2
   selector:
     matchLabels:
       app: capstone-app
