@@ -39,7 +39,7 @@ check_timeout() {  # step start
   if (( $(date +%s) - ${T0%.*} > TIMEOUT )); then fail "$1" "$2"; fi
 }
 
-remote_head() { git ls-remote "$GITOPS_URL" refs/heads/main | cut -f1; }
+remote_head() { local h; until h=$(git ls-remote "$GITOPS_URL" refs/heads/main 2>/dev/null | cut -f1) && [ -n "$h" ]; do sleep 2; done; echo "$h"; }
 argo_revision() { kubectl get application capstone-app -n argocd -o jsonpath='{.status.history[-1:].revision}'; }
 
 # --- Preconditions ---------------------------------------------------------
@@ -76,7 +76,7 @@ while NEW_HEAD=$(remote_head); [ "$NEW_HEAD" = "$OLD_HEAD" ]; do
   check_timeout ci "$T1"
   sleep 2
 done
-git -C "$GITOPS_DIR" fetch -q origin
+until git -C "$GITOPS_DIR" fetch -q origin 2>/dev/null; do sleep 2; done
 T_COMMIT=$(git -C "$GITOPS_DIR" log -1 --format=%ct "$NEW_HEAD")
 record ci "$T1" "$T_COMMIT" ok
 
