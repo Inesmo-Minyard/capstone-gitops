@@ -59,6 +59,7 @@ T0=$(now)
 manual_step revert "git pull, git revert <SHA>, git push in capstone-gitops"
 
 HEAD=$(git -C "$REPO" rev-parse HEAD)
+git -C "$REPO" log -1 --format=%s | grep -q "^Revert" || { echo "HEAD is not a revert commit: press Enter only after the revert was pushed"; exit 1; }
 git -C "$REPO" fetch -q origin
 [ "$HEAD" = "$(git -C "$REPO" rev-parse origin/main)" ] || { echo "HEAD is not on origin/main: was the revert pushed?"; exit 1; }
 
